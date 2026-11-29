@@ -1,10 +1,8 @@
-/* Flutter من الصفر — engine: nav, progress, quiz, exercises */
 (function () {
   'use strict';
 
   var STORAGE_KEY = 'flutter-zero-progress-v1';
 
-  /* Quiz option shuffle: deterministic per question so answer positions are not predictable. Migrates saved picks once. */
   (function () {
     var POS = /(اختيار|خيار)\S*\s+(الأول|التاني|التالت)|الأولى|التانية|التالتة|الثانية|الثالثة/;
     function hs(s) { var x = 2166136261; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
@@ -52,7 +50,7 @@
           return p;
         }
       }
-    } catch (e) { /* corrupted storage -> start fresh */ }
+    } catch (e) {  }
     return { answers: {}, done: {} };
   }
 
@@ -62,13 +60,11 @@
 
   var progress = loadProgress();
 
-  /* ---------- helpers ---------- */
   function esc(s) {
     return String(s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  /* small Dart/Flutter highlighter: comments, strings, keywords, numbers */
   var GIT_WORDS = ['import','export','void','main','runApp','class','extends','with','implements','abstract','final','var','const','static','int','double','num','String','bool','dynamic','List','Map','Set','if','else','for','while','do','switch','case','default','return','break','continue','true','false','null','this','super','required','new','async','await','Future','print','Widget','build','BuildContext','StatelessWidget','StatefulWidget','State','MaterialApp','Scaffold','AppBar','Center','Text','Column','Row','Container','Expanded','SizedBox','Padding','ListView','ListTile','CircleAvatar','Icon','Icons','Colors','TextStyle','EdgeInsets','BoxDecoration','BorderRadius','MainAxisAlignment','CrossAxisAlignment','Navigator','MaterialPageRoute','TextField','TextFormField','TextEditingController','InputDecoration','OutlineInputBorder','ElevatedButton','OutlinedButton','TextButton','IconButton','FloatingActionButton','SnackBar','ScaffoldMessenger','Theme','ThemeData','ColorScheme','Brightness','ThemeMode','SingleChildScrollView','Image','GlobalKey','FormState','Form','createState','initState','dispose','setState','override','late','showDialog','AlertDialog','TextInputType'];
   var KW_RE = new RegExp('\\b(' + GIT_WORDS.join('|') + ')\\b', 'g');
 
@@ -90,13 +86,12 @@
   }
 
   function renderInline(text) {
-    /* `code` spans inside normal text */
+
     return esc(text).replace(/`([^`]+)`/g, function (_, c) {
       return '<span class="kw">' + c + '</span>';
     });
   }
 
-  /* ---------- progress ---------- */
   function totalLessons() { return CURRICULUM.length; }
   function doneCount() {
     var n = 0;
@@ -114,7 +109,6 @@
     });
   }
 
-  /* ---------- nav ---------- */
   function buildNav() {
     var nav = document.getElementById('nav');
     nav.innerHTML = '';
@@ -133,7 +127,6 @@
     });
   }
 
-  /* ---------- lesson rendering ---------- */
   function renderBlocks(blocks) {
     var html = '';
     blocks.forEach(function (b) {
@@ -205,7 +198,6 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* ---------- quiz ---------- */
   function buildQuiz(lesson) {
     var qsHost = document.getElementById('quiz-qs');
     lesson.quiz.forEach(function (q, qi) {
@@ -278,7 +270,6 @@
     }
   }
 
-  /* ---------- exercises ---------- */
   function buildExercises(lesson) {
     var host = document.getElementById('exs');
     lesson.exercises.forEach(function (ex, i) {
@@ -301,7 +292,6 @@
     });
   }
 
-  /* ---------- reset + menu ---------- */
   document.getElementById('reset-btn').addEventListener('click', function () {
     if (confirm('متأكد إنك عايز تمسح كل تقدمك وتبدأ من الأول؟')) {
       progress = { answers: {}, done: {} };
@@ -320,7 +310,6 @@
   document.getElementById('home-link').onclick=()=>{document.getElementById('lab').hidden=true;document.getElementById('lesson').style.display='none';document.getElementById('hero').style.display='block';};
   document.getElementById('start-btn').onclick=()=>{document.querySelector('.nav-item').click();};
 
-  /* ---------- hero stats (computed, never hardcoded) ---------- */
   (function fillStats(){
     var q = 0;
     CURRICULUM.forEach(function (l) { q += l.quiz.length; });
@@ -330,7 +319,6 @@
     document.getElementById('stat-commands').textContent = meta.missions;
   })();
 
-  /* ---------- boot ---------- */
   buildNav();
   refreshProgressUI();
 })();

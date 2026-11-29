@@ -1,20 +1,8 @@
-/* معمل Dart التفاعلي — interpreter core (no DOM, testable in node)
-   Supports a teaching subset of Dart:
-   - var/final/const and typed declarations (int, double, num, String, bool)
-   - int / double / String / bool / null values and List literals
-   - string interpolation: '$name' and '${expr}'
-   - arithmetic: + - * / ~/ %  and compound += -= *=
-   - comparison and logic: == != < > <= >= && || !
-   - print(...), if/else, while, classic for, for-in, break, continue
-   - function declarations with return, postfix i++ / i--
-   - .length on strings and lists, list indexing, list.add(x)
-*/
 (function (global) {
 'use strict';
 
 var KEYWORDS = ['var','final','const','int','double','num','String','bool','void','if','else','while','for','in','return','break','continue','true','false','null','print','dynamic'];
 
-/* ---------- value model: tagged numbers so int/double print like Dart ---------- */
 function I(v) { return { t: 'int', v: Math.trunc(v) }; }
 function D(v) { return { t: 'double', v: v }; }
 function S(v) { return { t: 'String', v: String(v) }; }
@@ -52,7 +40,6 @@ function sameVal(a, b) {
   return a.v === b.v;
 }
 
-/* ---------- errors ---------- */
 function DartError(msg, line) {
   var e = new Error(msg);
   e.dartMsg = msg;
@@ -60,7 +47,6 @@ function DartError(msg, line) {
   return e;
 }
 
-/* ---------- lexer ---------- */
 function lex(src) {
   var toks = [];
   var i = 0, line = 1;
@@ -150,7 +136,6 @@ function lex(src) {
   return toks;
 }
 
-/* ---------- parser ---------- */
 function Parser(toks) {
   this.toks = toks; this.pos = 0;
 }
@@ -177,16 +162,15 @@ Parser.prototype.isDeclStart = function () {
   if (t.t !== 'kw') return false;
   if (TYPE_KWS.indexOf(t.v) >= 0) return true;
   if (t.v === 'void') return true;
-  // typed function like `int add(...)` or decl `int x = 1;`
+
   return false;
 };
 
 Parser.prototype.parseStatement = function () {
   var t = this.peek();
 
-  // function declaration or variable declaration with type keyword
   if (t.t === 'kw' && TYPE_KWS.indexOf(t.v) >= 0) {
-    // lookahead: kw id ( -> function; kw id =|; -> var decl
+
     if (this.toks[this.pos + 1] && this.toks[this.pos + 1].t === 'id' &&
         this.toks[this.pos + 2] && this.toks[this.pos + 2].v === '(') {
       return this.parseFuncDecl();
@@ -220,9 +204,8 @@ Parser.prototype.parseStatement = function () {
     }
   }
 
-  // untyped function declaration: name(...) { ... }
   if (t.t === 'id' && this.toks[this.pos + 1] && this.toks[this.pos + 1].v === '(') {
-    // distinguish `foo(args);` call from `foo(args) {` decl: scan past parens
+
     var depth = 0, p = this.pos + 1;
     do {
       var tk = this.toks[p];
@@ -237,7 +220,7 @@ Parser.prototype.parseStatement = function () {
 };
 
 Parser.prototype.parseVarDecl = function () {
-  var kw = this.next(); // var/final/const/type
+  var kw = this.next();
   var name = this.next();
   if (name.t !== 'id') throw DartError('بعد ' + kw.v + ' لازم اسم متغير', name.line);
   var init = null;
@@ -276,12 +259,12 @@ Parser.prototype.parseBlock = function () {
     if (this.peek().t === 'eof') throw DartError('قفلتش الـ } بتاعة البلوك', this.peek().line);
     body.push(this.parseStatement());
   }
-  this.next(); // }
+  this.next();
   return body;
 };
 
 Parser.prototype.parseIf = function () {
-  var t = this.next(); // if
+  var t = this.next();
   this.expect('(', 'بعد if لازم (');
   var cond = this.parseExpr();
   this.expect(')', 'قفل قوس الـ if');
@@ -313,13 +296,13 @@ Parser.prototype.parseWhile = function () {
 Parser.prototype.parseFor = function () {
   var t = this.next();
   this.expect('(', 'بعد for لازم (');
-  // for-in:  (var x in list) or (int x in list)
+
   var save = this.pos;
   if (this.peek().t === 'kw' && TYPE_KWS.indexOf(this.peek().v) >= 0) {
     this.next();
     if (this.peek().t === 'id' && this.toks[this.pos + 1] && this.toks[this.pos + 1].v === 'in') {
       var nm = this.next().v;
-      this.next(); // in
+      this.next();
       var iter = this.parseExpr();
       this.expect(')', 'قفل قوس الـ for');
       this.expect('{', 'جسم الـ for لازم يتكتب جوه { }');
@@ -342,7 +325,6 @@ Parser.prototype.parseFor = function () {
   return { k: 'ForC', init: init, cond: cond, update: update, body: body, line: t.line };
 };
 
-/* simple statement: var decl, assignment, inc/dec, expression statement */
 Parser.prototype.parseSimpleStatement = function (needSemi) {
   var t = this.peek();
   var st;
@@ -356,7 +338,7 @@ Parser.prototype.parseSimpleStatement = function (needSemi) {
     st = { k: 'Assign', name: name, op: op, expr: e, line: t.line };
   } else if ((t.t === 'id') && this.toks[this.pos + 1] && this.toks[this.pos + 1].v === '[') {
     var nm2 = this.next().v;
-    this.next(); // [
+    this.next();
     var idx = this.parseExpr();
     this.expect(']', 'قفل أقواس الـ index');
     var op2 = this.next();
@@ -380,7 +362,6 @@ Parser.prototype.parseVarDeclNoSemi = function () {
   return { k: 'VarDecl', decl: kw.v, name: name.v, init: init, line: kw.line };
 };
 
-/* ---------- expressions ---------- */
 Parser.prototype.parseExpr = function () { return this.parseOr(); };
 
 Parser.prototype.parseOr = function () {
@@ -494,7 +475,6 @@ Parser.prototype.parseExprOnly = function () {
   return e;
 };
 
-/* ---------- evaluator ---------- */
 function Env(parent) {
   this.vars = Object.create(null);
   this.finals = Object.create(null);
@@ -707,7 +687,7 @@ function execStmt(st, env, rt) {
       if (st.op === '=') { env.assign(st.name, evalExpr(st.expr, env, rt), st.line); return; }
       var cur = env.get(st.name, st.line);
       var rhs = evalExpr(st.expr, env, rt);
-      var bop = st.op.slice(0, -1); // += -> +
+      var bop = st.op.slice(0, -1);
       var res = combineValues(cur, rhs, bop, st.line);
       env.assign(st.name, res, st.line);
       return;
@@ -753,7 +733,7 @@ function execStmt(st, env, rt) {
         try { execBlock(st.body, new Env(loopEnv), rt); }
         catch (sig) {
           if (sig && sig.__break) break;
-          if (sig && sig.__continue) { /* fall through to update */ }
+          if (sig && sig.__continue) {  }
           else if (sig && sig.__return) throw sig;
           else throw sig;
         }
@@ -793,7 +773,6 @@ function execStmt(st, env, rt) {
   }
 }
 
-/* compound assignment: apply op directly to two values */
 function combineValues(l, r, op, line) {
   if (op === '+') {
     if (l.t === 'String' && r.t === 'String') return S(l.v + r.v);
@@ -822,7 +801,7 @@ function runProgram(source) {
     var parser = new Parser(toks);
     var prog = parser.parseProgram();
     var env = new Env(null);
-    // hoist function declarations so calling order does not matter
+
     prog.body.forEach(function (st) {
       if (st.k === 'FuncDecl') execStmt(st, env, rt);
     });

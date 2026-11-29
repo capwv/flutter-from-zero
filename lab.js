@@ -1,9 +1,7 @@
-/* معمل Dart التفاعلي — part 2: missions + editor UI (browser) */
 (function (global) {
 'use strict';
 var C = global.DART_CORE;
 
-/* ---------- missions: expected outputs computed by running model solutions ---------- */
 var MISSIONS = [
   { id: 'hello', title: 'أول سطر Dart',
     desc: 'اطبع الجملة "أهلاً يا عالم" بالظبط كما هي.',
@@ -42,7 +40,6 @@ var MISSIONS = [
     solution: "int square(int n) {\n  return n * n;\n}\nprint(square(9));" }
 ];
 
-/* pre-compute expected outputs by running the model solutions */
 MISSIONS.forEach(function (m) {
   var r = C.runProgram(m.solution);
   m.expected = r.ok ? r.output : '';
@@ -55,7 +52,6 @@ if (typeof document === 'undefined') {
   return;
 }
 
-/* ---------- UI ---------- */
 var LAB_KEY = 'flutter-zero-lab-v1';
 var missionsDone = {};
 var editorCode = null;
@@ -178,7 +174,6 @@ document.getElementById('reset-lab').addEventListener('click', function () {
   }
 });
 
-/* features list (اللي المعمل بيدعمه) */
 (function renderFeatures() {
   var host = document.getElementById('dart-features');
   if (!host) return;

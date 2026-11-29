@@ -1,4 +1,3 @@
-/* Quiz volume pass: merge explained questions by lesson id until each has 6 */
 (function(){
 var EXTRA={
 "why-flutter":[

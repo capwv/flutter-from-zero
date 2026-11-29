@@ -1,4 +1,3 @@
-/* Curriculum part 2: القوائم، التنقل، الـ state، الفورمز، الثيمات، packages، المشروع الختامي */
 var CURRICULUM = window.CURRICULUM || [];
 CURRICULUM.push(
 {

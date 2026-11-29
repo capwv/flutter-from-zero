@@ -1,4 +1,3 @@
-/* Curriculum part 1: ليه Flutter، Dart basics، collections، setup، أول تطبيق، widgets، layouts */
 var CURRICULUM = window.CURRICULUM || [];
 CURRICULUM.push(
 {
